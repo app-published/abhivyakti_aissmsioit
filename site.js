@@ -2,19 +2,38 @@
     const menuButton = document.querySelector(".menu-toggle");
     const navLinks = document.querySelector(".nav-links");
 
-    menuButton.addEventListener("click", () => {
-      const isOpen = navLinks.classList.toggle("open");
-      menuButton.setAttribute("aria-expanded", String(isOpen));
-      menuButton.setAttribute("aria-label", isOpen ? "Close navigation menu" : "Open navigation menu");
-    });
-
-    navLinks.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => {
-        navLinks.classList.remove("open");
-        menuButton.setAttribute("aria-expanded", "false");
-        menuButton.setAttribute("aria-label", "Open navigation menu");
+    if (menuButton && navLinks) {
+      menuButton.addEventListener("click", () => {
+        const isOpen = navLinks.classList.toggle("open");
+        menuButton.setAttribute("aria-expanded", String(isOpen));
+        menuButton.setAttribute("aria-label", isOpen ? "Close navigation menu" : "Open navigation menu");
       });
-    });
+
+      navLinks.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => {
+          navLinks.classList.remove("open");
+          menuButton.setAttribute("aria-expanded", "false");
+          menuButton.setAttribute("aria-label", "Open navigation menu");
+        });
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && navLinks.classList.contains("open")) {
+          navLinks.classList.remove("open");
+          menuButton.setAttribute("aria-expanded", "false");
+          menuButton.setAttribute("aria-label", "Open navigation menu");
+          menuButton.focus();
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        if (window.innerWidth > 900) {
+          navLinks.classList.remove("open");
+          menuButton.setAttribute("aria-expanded", "false");
+          menuButton.setAttribute("aria-label", "Open navigation menu");
+        }
+      });
+    }
 
     const carousel = document.querySelector(".hero-carousel");
     if (carousel) {
@@ -72,9 +91,74 @@
           control.setAttribute("aria-pressed", String(control === button));
         });
       });
+
+      const savedTheme = localStorage.getItem("abhivyakti-theme");
+      const preferredTheme = savedTheme === "dark" ? "dark" : "light";
+      document.body.dataset.theme = preferredTheme;
+
+      function updateThemeControls(theme) {
+        document.querySelectorAll(".theme-toggle").forEach((button) => {
+          const isDark = theme === "dark";
+          button.setAttribute("aria-pressed", String(isDark));
+          button.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+          const icon = button.querySelector(".theme-icon");
+          const text = button.querySelector(".theme-text");
+          if (icon) icon.textContent = isDark ? "☀" : "◐";
+          if (text) text.textContent = isDark ? "Dark" : "Light";
+        });
+      }
+
+      updateThemeControls(preferredTheme);
+
+      document.querySelectorAll(".theme-toggle").forEach((button) => {
+        button.addEventListener("click", () => {
+          const nextTheme = document.body.dataset.theme === "dark" ? "light" : "dark";
+          document.body.dataset.theme = nextTheme;
+          localStorage.setItem("abhivyakti-theme", nextTheme);
+          updateThemeControls(nextTheme);
+        });
+      });
     });
 
-    document.querySelector("#year").textContent = new Date().getFullYear();
+    const year = document.querySelector("#year");
+    if (year) year.textContent = new Date().getFullYear();
+
+    document.querySelectorAll(".page-hero, .detail-cta, .join").forEach((hero) => {
+      if (hero.querySelector(".hero-letters")) return;
+
+      const letters = ["अ","आ","इ","ई","उ","क","ख","ग","च","छ","ज","ट","ठ","ड","त","थ","द","ध","न","प","फ","ब","भ","म","य","र","ल","व","श","स","A","V","K","T","W","&"];
+      const layer = document.createElement("div");
+      layer.className = "hero-letters";
+      layer.setAttribute("aria-hidden", "true");
+
+      for (let index = 0; index < 42; index++) {
+        const letter = document.createElement("span");
+        const gridColumns = 7;
+        const gridRows = 6;
+        const column = index % gridColumns;
+        const row = Math.floor(index / gridColumns);
+        const baseLeft = (column + 0.5) * (100 / gridColumns);
+        const baseTop = (row + 0.5) * (100 / gridRows);
+        const left = Math.max(1, Math.min(96, baseLeft + (Math.random() * 9 - 4.5)));
+        const top = Math.max(2, Math.min(92, baseTop + (Math.random() * 10 - 5)));
+
+        letter.className = "floating-letter";
+        letter.textContent = letters[index % letters.length];
+        letter.style.setProperty("--left", `${left}%`);
+        letter.style.setProperty("--top", `${top}%`);
+        letter.style.setProperty("--size", `${42 + Math.round(Math.random() * 42)}px`);
+        letter.style.setProperty("--duration", `${8 + Math.round(Math.random() * 10)}s`);
+        letter.style.setProperty("--delay", `${-(Math.random() * 12)}s`);
+        letter.style.setProperty("--rotate", `${Math.round(Math.random() * 24 - 12)}deg`);
+        letter.style.setProperty("--move-x", `${Math.round(Math.random() * 70 - 35)}px`);
+        letter.style.setProperty("--move-y", `${Math.round(Math.random() * 70 - 35)}px`);
+        letter.style.setProperty("--move-x2", `${Math.round(Math.random() * 90 - 45)}px`);
+        letter.style.setProperty("--move-y2", `${Math.round(Math.random() * 90 - 45)}px`);
+        layer.appendChild(letter);
+      }
+
+      hero.prepend(layer);
+    });
 
     if ("IntersectionObserver" in window) {
       const observer = new IntersectionObserver((entries) => {
